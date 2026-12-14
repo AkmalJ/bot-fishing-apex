@@ -1,4 +1,4 @@
-// BAITLADDER state: cast, fight, land-or-live-bait chain, market days, contract race.
+// LEAPFALL state: cast up the tiers, fight the current, land-or-live-bait chain, market days.
 import { SPECIES, PREDATORS, BAITS, TACKLE, SPOTS, MARKET_DAYS, CONTRACT_GOAL, CHAIN_MULTS } from './data.js';
 
 export function makeRng(seed) {
@@ -33,7 +33,7 @@ export class GameState {
     this.lineHp = 100;
     this.reelProgress = 0; // 0..100
     this.predator = null; // {def, kg, timer, x}
-    this.message = 'Pick a spot and bait, hold SPACE to charge the cast.';
+    this.message = 'Pick a tier and fly, hold SPACE to charge the cast.';
     this.banner = '';
     this.bannerT = 0;
     this.tideDir = 1;
@@ -56,7 +56,7 @@ export class GameState {
     this.rng = keep;
     this.scene = 'play';
     this.tideDir = this.market.tide;
-    this.message = 'Day 1: beat the rival boat to ' + CONTRACT_GOAL + 'c in 7 days.';
+    this.message = 'Day 1: beat the rival angler to ' + CONTRACT_GOAL + 'c in 7 days.';
   }
   pickBand() {
     const spot = SPOTS[this.spot];
@@ -78,7 +78,7 @@ export class GameState {
     this.hookBand = this.pickBand();
     this.phase = 'casting';
     this.phaseT = 0;
-    this.message = 'Cast away to the ' + ['shallows', 'kelp', 'coral wall', 'twilight', 'abyss'][this.hookBand] + '...';
+    this.message = 'Cast away to the ' + ['lower run', 'fern pool', 'salmon steps', 'mist falls', 'crown pool'][this.hookBand] + '...';
     return true;
   }
   hookFish() {
@@ -114,7 +114,7 @@ export class GameState {
     if (this.lineHp <= 0 || this.tension >= 112) return this.snapLine();
     if (this.reelProgress >= 100) {
       this.phase = 'decision';
-      this.message = 'At the boat! LAND it safe, or LIVE-BAIT it for x' + CHAIN_MULTS[Math.min(3, this.chain + 1)] + '?';
+      this.message = 'At the bank! LAND it safe, or LIVE-BAIT it for x' + CHAIN_MULTS[Math.min(3, this.chain + 1)] + '?';
       return 'decision';
     }
     return null;

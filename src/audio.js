@@ -1,4 +1,4 @@
-// BAITLADDER audio: WebAudio marimba-ish sea loop + synced fishing SFX. No assets.
+// LEAPFALL audio: WebAudio river loop + synced fishing SFX. No assets.
 export class SeaAudio {
   constructor() {
     this.ctx = null;
