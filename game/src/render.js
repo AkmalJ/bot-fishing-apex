@@ -30,35 +30,48 @@ function skyAndSea(ctx, g, t) {
 
 function paintSeaStatic(ctx, g, t) {
   const sky = ctx.createLinearGradient(0, 44, 0, SURFACE);
-  sky.addColorStop(0, '#8fe3f5'); sky.addColorStop(0.7, '#c8f4fb'); sky.addColorStop(1, '#eafcff');
+  sky.addColorStop(0, '#6fd3ee'); sky.addColorStop(0.55, '#a8ecf7'); sky.addColorStop(1, '#e8fbff');
   ctx.fillStyle = sky; ctx.fillRect(0, 44, W, SURFACE - 44);
-  // sun with rays
-  ctx.save();
-  ctx.translate(1136, 92);
-  ctx.fillStyle = 'rgba(255,214,90,0.35)';
-  for (let i = 0; i < 8; i++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(7, -52); ctx.lineTo(-7, -52); ctx.closePath(); ctx.fill(); }
-  const sun = ctx.createRadialGradient(-8, -8, 4, 0, 0, 34);
-  sun.addColorStop(0, '#fff3b0'); sun.addColorStop(1, '#ffb84d');
-  ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fillStyle = sun; ctx.fill();
-  ctx.restore();
-  // clouds
-  ctx.fillStyle = 'rgba(255,255,255,0.92)';
-  for (const [cx, cy, s] of [[180, 78, 1], [520, 64, 0.8], [820, 86, 1.15], [1040, 62, 0.7]]) {
+  // warm sun glow, no icon rays
+  const glow = ctx.createRadialGradient(1120, 86, 6, 1120, 86, 150);
+  glow.addColorStop(0, 'rgba(255,240,180,0.95)');
+  glow.addColorStop(0.25, 'rgba(255,214,110,0.55)');
+  glow.addColorStop(1, 'rgba(255,200,90,0)');
+  ctx.fillStyle = glow; ctx.fillRect(940, 44, 340, SURFACE - 44);
+  const sun = ctx.createRadialGradient(1112, 78, 4, 1120, 86, 34);
+  sun.addColorStop(0, '#fff8d8'); sun.addColorStop(0.7, '#ffd76a'); sun.addColorStop(1, '#ffb84d');
+  ctx.beginPath(); ctx.arc(1120, 86, 29, 0, Math.PI * 2); ctx.fillStyle = sun; ctx.fill();
+  // painterly clouds: shaded underside, lit tops, soft edges
+  for (const [cx, cy, s] of [[190, 82, 1.05], [540, 66, 0.8], [830, 90, 1.2], [1030, 62, 0.65]]) {
     const drift = Math.sin(t * 0.12 + cx) * 8;
-    for (const [ox, oy, r] of [[0, 0, 26], [30, 4, 20], [-30, 5, 19], [8, -12, 18]]) {
-      ctx.beginPath(); ctx.arc(cx + drift + ox * s, cy + oy * s, r * s, 0, Math.PI * 2); ctx.fill();
+    for (const [ox, oy, r] of [[-46, 8, 22], [-18, -4, 30], [16, -10, 34], [48, 2, 25], [74, 10, 17]]) {
+      const cg = ctx.createRadialGradient(cx + drift + ox * s - 6, cy + oy * s - 8, 3, cx + drift + ox * s, cy + oy * s, r * s);
+      cg.addColorStop(0, 'rgba(255,255,255,0.98)');
+      cg.addColorStop(0.65, 'rgba(240,250,255,0.92)');
+      cg.addColorStop(1, 'rgba(196,228,242,0.55)');
+      ctx.beginPath(); ctx.arc(cx + drift + ox * s, cy + oy * s, r * s, 0, Math.PI * 2); ctx.fillStyle = cg; ctx.fill();
     }
-  }
-  // distant islands
-  for (const [ix, iw, ih, col] of [[40, 210, 34, '#57b98a'], [660, 260, 26, '#6fc49a'], [980, 180, 20, '#57b98a']]) {
     ctx.beginPath();
-    ctx.moveTo(ix, SURFACE);
-    ctx.quadraticCurveTo(ix + iw * 0.3, SURFACE - ih, ix + iw * 0.55, SURFACE - ih * 0.8);
-    ctx.quadraticCurveTo(ix + iw * 0.8, SURFACE - ih * 0.5, ix + iw, SURFACE);
-    ctx.closePath(); ctx.fillStyle = col; ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.25)';
-    ctx.beginPath(); ctx.ellipse(ix + iw * 0.42, SURFACE - ih * 0.72, iw * 0.2, 5, -0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.ellipse(cx + drift + 12 * s, cy + 16 * s, 72 * s, 11 * s, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(150,200,224,0.35)'; ctx.fill();
   }
+  // layered distant headlands: far haze ridge, near green ridge with tree speckle
+  for (const [base, amp, col, seed] of [[SURFACE, 52, 'rgba(110,180,196,0.55)', 3], [SURFACE, 34, '#4da87e', 7]]) {
+    ctx.beginPath(); ctx.moveTo(0, base);
+    for (let x = 0; x <= W; x += 64) {
+      const y = base - amp * (0.45 + 0.55 * Math.abs(Math.sin(x * 0.006 + seed))) - Math.sin(x * 0.02 + seed) * 5;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, base); ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(24,96,64,0.5)';
+  for (let i = 0; i < 90; i++) {
+    const x = (i * 149) % W;
+    const y = SURFACE - 8 - ((i * 37) % 26);
+    ctx.beginPath(); ctx.arc(x, y, 3 + (i % 3), 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.fillRect(0, SURFACE - 4, W, 4);
   // water bands
   for (let b = 0; b < 5; b++) {
     const y = SURFACE + b * BAND_H;
@@ -75,11 +88,58 @@ function paintSeaStatic(ctx, g, t) {
         ctx.closePath(); ctx.fill();
       }
     }
+    // painterly water texture per band: current streaks, caustics, plankton
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.16 - b * 0.022) + ')';
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 9; i++) {
+      const sx = 90 + ((i * 167 + b * 61) % 900);
+      const sy = y + 14 + ((i * 29 + b * 17) % (BAND_H - 26));
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.quadraticCurveTo(sx + 34, sy - 4, sx + 72, sy + 1);
+      ctx.stroke();
+    }
+    if (b < 2) {
+      ctx.strokeStyle = 'rgba(255,255,240,0.30)'; ctx.lineWidth = 2.4;
+      for (let i = 0; i < 12; i++) {
+        const cx2 = 110 + ((i * 197 + b * 83) % 880);
+        const cy2 = y + 16 + ((i * 41) % (BAND_H - 30));
+        ctx.beginPath(); ctx.ellipse(cx2, cy2, 26, 6, 0.12, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+      }
+    }
+    ctx.fillStyle = 'rgba(230,250,255,' + (0.5 - b * 0.07) + ')';
+    for (let i = 0; i < 34; i++) {
+      const px = 88 + ((i * 271 + b * 131) % 920);
+      const py = y + 6 + ((i * 53 + b * 29) % (BAND_H - 12));
+      ctx.beginPath(); ctx.arc(px, py, 1 + (i % 3) * 0.7, 0, Math.PI * 2); ctx.fill();
+    }
+    // distant rock silhouette per band for atmospheric depth
+    ctx.fillStyle = 'rgba(6,52,84,' + (0.16 + b * 0.05) + ')';
+    ctx.beginPath();
+    const rx0 = 84 + (b % 2) * 560;
+    ctx.moveTo(rx0, y + BAND_H);
+    ctx.quadraticCurveTo(rx0 + 60, y + BAND_H - 44 - b * 5, rx0 + 130, y + BAND_H - 30);
+    ctx.quadraticCurveTo(rx0 + 200, y + BAND_H - 52, rx0 + 270, y + BAND_H);
+    ctx.closePath(); ctx.fill();
     // band separator foam line
-    ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.6;
+    ctx.strokeStyle = 'rgba(255,255,255,0.34)'; ctx.lineWidth = 1.8;
     ctx.setLineDash([10, 8]); ctx.lineDashOffset = -t * 14 * g.tideDir;
-    ctx.beginPath(); ctx.moveTo(84, y + 1); ctx.lineTo(1012, y + 1); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(96, y + 1); ctx.lineTo(1004, y + 1); ctx.stroke();
     ctx.setLineDash([]);
+  }
+  // depth vignette: darker edges + abyss floor glow spots (bioluminescence)
+  const vig = ctx.createLinearGradient(0, SURFACE, 0, H);
+  vig.addColorStop(0, 'rgba(4,40,66,0)');
+  vig.addColorStop(1, 'rgba(2,22,44,0.42)');
+  ctx.fillStyle = vig; ctx.fillRect(0, SURFACE, W, H - SURFACE);
+  for (let i = 0; i < 16; i++) {
+    const gx = 120 + ((i * 239) % 860);
+    const gy = SURFACE + BAND_H * 4 + 18 + ((i * 31) % 70);
+    const gg = ctx.createRadialGradient(gx, gy, 1, gx, gy, 16);
+    gg.addColorStop(0, 'rgba(120,240,220,0.75)');
+    gg.addColorStop(1, 'rgba(120,240,220,0)');
+    ctx.fillStyle = gg;
+    ctx.beginPath(); ctx.arc(gx, gy, 16, 0, Math.PI * 2); ctx.fill();
   }
   // surface wave crest
   ctx.beginPath();
@@ -97,65 +157,202 @@ function paintSeaStatic(ctx, g, t) {
   reefAndKelp(ctx, t);
 }
 
-function reefAndKelp(ctx, t) {
-  // kelp strands rising from band 1-2 floor lines
-  for (let i = 0; i < 9; i++) {
-    const kx = 130 + i * 104 + (i % 3) * 22;
-    const baseY = SURFACE + BAND_H * 2.55;
-    const sway = Math.sin(t * 1.4 + i * 1.7) * 9;
-    ctx.strokeStyle = i % 2 ? 'rgba(30,150,90,0.75)' : 'rgba(46,180,110,0.75)';
-    ctx.lineWidth = 6; ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(kx, baseY);
-    ctx.quadraticCurveTo(kx + sway, baseY - 70, kx + sway * 1.6, baseY - 132);
-    ctx.stroke();
-    ctx.fillStyle = 'rgba(70,205,130,0.8)';
-    for (let j = 0; j < 4; j++) {
-      const ly = baseY - 26 - j * 30;
-      const lx = kx + sway * (j / 3) + (j % 2 ? 11 : -11);
-      ctx.beginPath(); ctx.ellipse(lx, ly, 13, 6, j % 2 ? 0.6 : -0.6, 0, Math.PI * 2); ctx.fill();
-    }
-  }
-  // coral clusters on the coral wall + abyss floor
-  const corals = [[150, 3, '#ff7d9c'], [330, 3, '#ffb84d'], [560, 3, '#c97fe8'], [790, 3, '#ff8c6a'], [220, 5, '#e85d8d'], [480, 5, '#f26d8d'], [740, 5, '#9c6fe8'], [950, 5, '#ff7d6a']];
-  for (const [cx, band, col] of corals) {
-    const baseY = SURFACE + BAND_H * band - 2;
-    ctx.strokeStyle = col; ctx.lineCap = 'round';
-    for (let branch = -2; branch <= 2; branch++) {
-      ctx.lineWidth = 7 - Math.abs(branch);
+function kelpBlade(ctx, kx, baseY, height, sway, hue) {
+  // filled ribbon blade with gradient, centre vein and edge light
+  const grad = ctx.createLinearGradient(kx, baseY, kx, baseY - height);
+  grad.addColorStop(0, 'rgba(18,110,66,0.92)');
+  grad.addColorStop(0.6, hue);
+  grad.addColorStop(1, 'rgba(120,230,160,0.9)');
+  ctx.beginPath();
+  ctx.moveTo(kx - 7, baseY);
+  ctx.bezierCurveTo(kx - 16 + sway * 0.4, baseY - height * 0.4, kx + sway - 9, baseY - height * 0.75, kx + sway * 1.5, baseY - height);
+  ctx.bezierCurveTo(kx + sway + 10, baseY - height * 0.72, kx + 15 + sway * 0.4, baseY - height * 0.38, kx + 7, baseY);
+  ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.strokeStyle = 'rgba(220,255,230,0.5)'; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(kx, baseY - 4);
+  ctx.bezierCurveTo(kx + sway * 0.4, baseY - height * 0.45, kx + sway, baseY - height * 0.78, kx + sway * 1.5, baseY - height + 3);
+  ctx.stroke();
+  // side leaflets
+  ctx.fillStyle = 'rgba(64,196,116,0.85)';
+  for (let j = 1; j <= 3; j++) {
+    const ly = baseY - height * j * 0.24;
+    const lx = kx + sway * j * 0.32;
+    for (const side of [-1, 1]) {
       ctx.beginPath();
-      ctx.moveTo(cx, baseY);
-      ctx.quadraticCurveTo(cx + branch * 13, baseY - 24, cx + branch * 20, baseY - 40 - (2 - Math.abs(branch)) * 9);
-      ctx.stroke();
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.arc(cx + branch * 20, baseY - 40 - (2 - Math.abs(branch)) * 9, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.moveTo(lx, ly);
+      ctx.quadraticCurveTo(lx + side * 26, ly - 8, lx + side * 34, ly + 8);
+      ctx.quadraticCurveTo(lx + side * 16, ly + 10, lx, ly + 6);
+      ctx.closePath(); ctx.fill();
     }
-    // rock base
-    ctx.fillStyle = 'rgba(24,60,86,0.55)';
-    ctx.beginPath(); ctx.ellipse(cx, baseY + 2, 44, 11, 0, 0, Math.PI * 2); ctx.fill();
   }
-  // abyss floor rocks
-  ctx.fillStyle = 'rgba(8,32,56,0.7)';
+}
+
+function reefAndKelp(ctx, t) {
+  // kelp forest: layered ribbon blades, back row darker/smaller, front row lit
   for (let i = 0; i < 7; i++) {
-    const rx = 120 + i * 150;
+    const kx = 150 + i * 138 + (i % 3) * 26;
+    kelpBlade(ctx, kx, SURFACE + BAND_H * 2.62, 96 + (i % 3) * 22, Math.sin(t * 1.2 + i * 1.9) * 8, 'rgba(34,150,92,0.85)');
+  }
+  for (let i = 0; i < 6; i++) {
+    const kx = 196 + i * 152 + (i % 2) * 30;
+    kelpBlade(ctx, kx, SURFACE + BAND_H * 2.72, 128 + (i % 3) * 26, Math.sin(t * 1.5 + i * 2.4) * 11, 'rgba(46,186,110,0.94)');
+  }
+  // seagrass tufts on band floors
+  ctx.strokeStyle = 'rgba(52,190,120,0.8)'; ctx.lineCap = 'round';
+  for (let i = 0; i < 26; i++) {
+    const gx = 110 + ((i * 173) % 880);
+    const gy = SURFACE + BAND_H * (2 + (i % 3)) - 2;
+    ctx.lineWidth = 2.4;
+    for (let b = -2; b <= 2; b++) {
+      ctx.beginPath();
+      ctx.moveTo(gx + b * 4, gy);
+      ctx.quadraticCurveTo(gx + b * 7, gy - 16, gx + b * 10 + Math.sin(t * 2 + i) * 3, gy - 26 - Math.abs(b) * -3);
+      ctx.stroke();
+    }
+  }
+  // natural reef clusters: shaded rock, brain-coral dome, sea fan, anemone, tube sponges
+  const corals = [[168, 3, '#ff7d9c'], [356, 3, '#ffb84d'], [572, 3, '#c97fe8'], [796, 3, '#ff8c6a'], [238, 5, '#e85d8d'], [502, 5, '#f26d8d'], [742, 5, '#9c6fe8'], [948, 5, '#ff7d6a']];
+  corals.forEach(([cx, band, col], ci) => {
+    const baseY = SURFACE + BAND_H * band - 2;
+    // rock cluster with facets
+    for (const [ox, rw, rh, shade] of [[-34, 52, 26, 'rgba(30,72,98,0.85)'], [8, 64, 34, 'rgba(42,92,120,0.9)'], [44, 44, 22, 'rgba(24,60,86,0.85)']]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + ox - rw / 2, baseY + 3);
+      ctx.quadraticCurveTo(cx + ox - rw * 0.28, baseY - rh, cx + ox + rw * 0.1, baseY - rh - 4);
+      ctx.quadraticCurveTo(cx + ox + rw * 0.42, baseY - rh * 0.7, cx + ox + rw / 2, baseY + 3);
+      ctx.closePath(); ctx.fillStyle = shade; ctx.fill();
+      ctx.strokeStyle = 'rgba(190,235,250,0.35)'; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(cx + ox - rw * 0.3, baseY - rh * 0.72);
+      ctx.quadraticCurveTo(cx + ox, baseY - rh - 2, cx + ox + rw * 0.3, baseY - rh * 0.66);
+      ctx.stroke();
+    }
+    if (ci % 3 === 0) {
+      // brain coral dome with groove arcs
+      const dome = ctx.createRadialGradient(cx - 12, baseY - 34, 5, cx, baseY - 16, 44);
+      dome.addColorStop(0, '#ffd9e2'); dome.addColorStop(0.55, col); dome.addColorStop(1, 'rgba(90,30,60,0.9)');
+      ctx.beginPath(); ctx.ellipse(cx, baseY - 8, 42, 30, 0, Math.PI, 0); ctx.closePath();
+      ctx.fillStyle = dome; ctx.fill();
+      ctx.strokeStyle = 'rgba(90,26,52,0.55)'; ctx.lineWidth = 2;
+      for (let a = 0; a < 5; a++) {
+        ctx.beginPath();
+        ctx.ellipse(cx, baseY - 8, 36 - a * 7, 25 - a * 5, 0, Math.PI * 1.08, Math.PI * 1.92);
+        ctx.stroke();
+      }
+    } else if (ci % 3 === 1) {
+      // sea fan: translucent fan with mesh veins
+      ctx.save();
+      ctx.translate(cx, baseY - 4);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(-46, -26, -40, -66, -12, -78);
+      ctx.bezierCurveTo(16, -88, 44, -62, 40, -24);
+      ctx.bezierCurveTo(28, -8, 12, -2, 0, 0);
+      ctx.closePath();
+      ctx.fillStyle = col + '55'; ctx.fill();
+      ctx.clip();
+      ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+      for (let i = -4; i <= 4; i++) {
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(i * 9, -42, i * 11, -84); ctx.stroke();
+      }
+      for (let r = 14; r < 84; r += 13) {
+        ctx.beginPath(); ctx.arc(0, 0, r, Math.PI * 1.12, Math.PI * 1.88); ctx.stroke();
+      }
+      ctx.restore();
+    } else {
+      // anemone: soft tentacles with lit tips + tube sponges beside
+      ctx.strokeStyle = col; ctx.lineCap = 'round';
+      for (let i = 0; i < 15; i++) {
+        const a = Math.PI * (0.08 + i * 0.06);
+        const tx = cx + Math.cos(a) * 30;
+        const ty = baseY - 12 - Math.sin(a) * 34;
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(a) * 10, baseY - 8);
+        ctx.quadraticCurveTo(cx + Math.cos(a) * 24, baseY - 22, tx + Math.sin(t * 2.4 + i) * 3, ty);
+        ctx.stroke();
+        ctx.fillStyle = '#ffe9f2';
+        ctx.beginPath(); ctx.arc(tx + Math.sin(t * 2.4 + i) * 3, ty, 3.4, 0, Math.PI * 2); ctx.fill();
+      }
+      for (const [ox, hh] of [[-52, 38], [-40, 52], [48, 44]]) {
+        const tube = ctx.createLinearGradient(cx + ox - 8, 0, cx + ox + 8, 0);
+        tube.addColorStop(0, '#8a5a9e'); tube.addColorStop(0.5, '#c97fe8'); tube.addColorStop(1, '#6a3f82');
+        rr(ctx, cx + ox - 8, baseY - hh, 16, hh, 7); ctx.fillStyle = tube; ctx.fill();
+        ctx.beginPath(); ctx.ellipse(cx + ox, baseY - hh, 8, 4, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#2c1838'; ctx.fill();
+      }
+    }
+  });
+  // abyss floor: rippled sand shelf, shaded boulders, shells and starfish
+  const sand = ctx.createLinearGradient(0, H - 44, 0, H);
+  sand.addColorStop(0, 'rgba(214,196,150,0.55)');
+  sand.addColorStop(1, 'rgba(120,104,74,0.75)');
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for (let x = 0; x <= W; x += 64) ctx.lineTo(x, H - 30 - Math.sin(x * 0.012) * 9);
+  ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = sand; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,244,210,0.4)'; ctx.lineWidth = 1.8;
+  for (let i = 0; i < 12; i++) {
+    const sx = 90 + i * 102;
     ctx.beginPath();
-    ctx.moveTo(rx - 70, H);
-    ctx.quadraticCurveTo(rx - 20, H - 26 - (i % 3) * 8, rx + 30, H - 14);
-    ctx.quadraticCurveTo(rx + 66, H - 8, rx + 76, H);
-    ctx.closePath(); ctx.fill();
+    ctx.moveTo(sx, H - 18 - (i % 3) * 5);
+    ctx.quadraticCurveTo(sx + 26, H - 24 - (i % 3) * 5, sx + 54, H - 17 - (i % 3) * 5);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 6; i++) {
+    const rx = 150 + i * 178;
+    const rock = ctx.createLinearGradient(rx, H - 52, rx, H);
+    rock.addColorStop(0, 'rgba(66,104,128,0.95)');
+    rock.addColorStop(1, 'rgba(16,44,66,0.95)');
+    ctx.beginPath();
+    ctx.moveTo(rx - 58, H);
+    ctx.quadraticCurveTo(rx - 30, H - 44 - (i % 3) * 9, rx + 8, H - 38);
+    ctx.quadraticCurveTo(rx + 48, H - 30, rx + 62, H);
+    ctx.closePath(); ctx.fillStyle = rock; ctx.fill();
+    ctx.strokeStyle = 'rgba(200,240,252,0.4)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(rx - 34, H - 34 - (i % 3) * 7);
+    ctx.quadraticCurveTo(rx, H - 44 - (i % 3) * 9, rx + 34, H - 32);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 8; i++) {
+    const sx = 130 + ((i * 211) % 840);
+    const sy = H - 14 - (i % 3) * 6;
+    if (i % 2) {
+      ctx.fillStyle = '#ffb84d';
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(i * 0.7);
+      ctx.beginPath();
+      for (let p = 0; p < 10; p++) {
+        const a = p * Math.PI / 5 - Math.PI / 2;
+        const r = p % 2 ? 4.5 : 11;
+        if (p === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    } else {
+      ctx.beginPath(); ctx.ellipse(sx, sy, 10, 6, 0.3, Math.PI, 0); ctx.closePath();
+      ctx.fillStyle = '#ffe3ee'; ctx.fill();
+      ctx.strokeStyle = 'rgba(196,106,140,0.7)'; ctx.lineWidth = 1.4;
+      for (let l = -2; l <= 2; l++) {
+        ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + l * 4, sy - 6); ctx.stroke();
+      }
+    }
   }
 }
 
 function ambientFish(ctx, g, t) {
   SPECIES.forEach((s, i) => {
     if (g.fish && g.fish.species.name === s.name) return;
+    if (g.scene === 'title' && i % 2 === 0) return;
     const lane = (i * 37) % 3;
     const speed = 9 + (i % 5) * 3;
     const span = 980;
     let x = 110 + ((i * 173 + t * speed * (i % 2 ? 1 : -1)) % span + span) % span;
     const y = bandCenterY(s.band) + (lane - 1) * 30 + Math.sin(t * 1.8 + i * 2.3) * 6;
     const len = 44 + (i % 4) * 11 + s.band * 5;
-    drawFish(ctx, x, y, len, s, i % 2 ? 1 : -1, t + i, { alpha: 0.9 });
+    drawFish(ctx, x, y, len, s, i % 2 ? 1 : -1, t + i, { alpha: g.scene === 'title' ? 0.55 : 0.85 });
   });
 }
 
@@ -194,17 +391,17 @@ function topBar(ctx, g, buttons) {
 }
 
 function depthRail(ctx, g) {
-  panel(ctx, 6, SURFACE + 8, 76, H - SURFACE - 16, 'rgba(6,48,74,0.62)');
+  panel(ctx, 6, SURFACE + 8, 88, H - SURFACE - 16, 'rgba(6,48,74,0.66)');
   for (let b = 0; b < 5; b++) {
     const y = bandCenterY(b);
     const active = (g.phase === 'fight' || g.phase === 'predator' || g.phase === 'decision') && g.hookBand === b;
-    if (active) { rr(ctx, 10, y - 34, 68, 68, 9); ctx.fillStyle = 'rgba(255,215,106,0.30)'; ctx.fill(); }
-    text(ctx, BANDS[b].depth, 44, y - 18, 13, active ? '#ffd76a' : '#ffffff', 'center');
+    if (active) { rr(ctx, 11, y - 36, 78, 72, 9); ctx.fillStyle = 'rgba(255,215,106,0.34)'; ctx.fill(); }
+    text(ctx, BANDS[b].depth, 50, y - 20, 14.5, active ? '#ffd76a' : '#ffffff', 'center');
     const words = BANDS[b].name.split(' ');
-    words.forEach((w, i) => text(ctx, w, 44, y + 2 + i * 15, 11, BANDS[b].label, 'center', 700));
+    words.forEach((w, i) => text(ctx, w, 50, y + 1 + i * 16, 12, BANDS[b].label, 'center', 700));
     // tide migration arrow
     ctx.fillStyle = 'rgba(174,230,245,0.9)';
-    const ax = 44 + g.tideDir * 16;
+    const ax = 50 + g.tideDir * 17;
     ctx.beginPath();
     ctx.moveTo(ax + g.tideDir * 9, y + 38);
     ctx.lineTo(ax - g.tideDir * 7, y + 32);
@@ -214,7 +411,7 @@ function depthRail(ctx, g) {
 }
 
 function ledgerPanel(ctx, g) {
-  panel(ctx, 1012, 56, 256, 580, 'rgba(255,251,238,0.94)', 'rgba(13,74,110,0.5)');
+  panel(ctx, 1012, 56, 256, 486, 'rgba(255,251,238,0.95)', 'rgba(13,74,110,0.5)');
   text(ctx, "TODAY'S LEDGER", 1140, 80, 17, '#0d4a6e', 'center');
   text(ctx, 'caught ' + g.caughtCount + '  ·  ' + g.caughtKg.toFixed(1) + 'kg  ·  best ' + g.bestKg.toFixed(1) + 'kg', 1140, 104, 13, '#38556e', 'center', 700);
   text(ctx, 'day value ' + g.log.filter((e) => e.day === g.day).reduce((a, e) => a + e.coins, 0) + 'c', 1140, 126, 15, '#c46a1e', 'center');
@@ -238,13 +435,13 @@ function ledgerPanel(ctx, g) {
     ctx.fillStyle = m >= 1.3 ? '#3ddc84' : m >= 1 ? '#ffd76a' : '#ff9c8a'; ctx.fill();
     text(ctx, 'x' + m.toFixed(2), 1250, y, 12.5, '#17324a', 'right');
   });
-  text(ctx, 'J journal · M market/shop', 1140, 616, 12.5, '#5c7284', 'center', 700);
+  text(ctx, 'J journal · M market/shop', 1140, 526, 12.5, '#5c7284', 'center', 700);
 }
 
 function chainLadder(ctx, g, t) {
-  const x = 946, top = 196, rungH = 96;
-  panel(ctx, 908, 168, 92, 452, 'rgba(6,48,74,0.55)');
-  text(ctx, 'CHAIN', 954, 188, 13, '#ffd76a', 'center');
+  const x = 962, top = 196, rungH = 96;
+  panel(ctx, 922, 168, 80, 452, 'rgba(6,48,74,0.55)');
+  text(ctx, 'CHAIN', 962, 188, 13, '#ffd76a', 'center');
   const labels = ['SAFE', 'FEED', 'FEED', 'APEX'];
   for (let i = 0; i < 4; i++) {
     const y = top + 34 + i * rungH;
@@ -255,7 +452,8 @@ function chainLadder(ctx, g, t) {
     ctx.fill();
     ctx.strokeStyle = active ? '#ffffff' : 'rgba(255,255,255,0.5)'; ctx.lineWidth = active ? 3 : 1.6; ctx.stroke();
     text(ctx, i === 0 ? '1' : 'x' + CHAIN_MULTS[i], x, y, 15, active ? '#7a3c12' : '#ffffff', 'center');
-    text(ctx, labels[i], 954, y + 34, 11.5, active ? '#ffd76a' : '#c8ecf7', 'center', 700);
+    rr(ctx, 962 - 24, y + 25, 48, 18, 8); ctx.fillStyle = 'rgba(6,48,74,0.85)'; ctx.fill();
+    text(ctx, labels[i], 962, y + 34, 11.5, active ? '#ffd76a' : '#c8ecf7', 'center', 700);
     if (i < 3) {
       ctx.strokeStyle = done || active ? '#ffd76a' : 'rgba(255,255,255,0.4)';
       ctx.lineWidth = 3; ctx.setLineDash([5, 5]); ctx.lineDashOffset = -t * 20;
@@ -267,9 +465,10 @@ function chainLadder(ctx, g, t) {
 
 function drawPlay(ctx, g, t, ui, buttons) {
   skyAndSea(ctx, g, t);
-  // rival boat on the surface, right of centre
-  drawBoat(ctx, 600, SURFACE - 16, 126, t + 2, '#8a4d6b', '#5c2e44');
-  text(ctx, 'RIVAL', 600, SURFACE - 46, 12, '#7a2e44', 'center');
+  // rival boat: small, far right on the surface, clear of the hooked-fish zone
+  drawBoat(ctx, 816, SURFACE - 20, 152, t + 2, '#8a4d6b', '#5c2e44');
+  panel(ctx, 762, SURFACE - 68, 108, 25, 'rgba(92,32,52,0.88)');
+  text(ctx, 'RIVAL BOAT', 816, SURFACE - 55, 12.5, '#ffe2ea', 'center');
   // apex silhouette cruising the abyss band
   const apexX = 560 + Math.sin(t * 0.16) * 190;
   drawFish(ctx, apexX, bandCenterY(4) - 6, 460, PREDATORS[5], Math.cos(t * 0.16) >= 0 ? 1 : -1, t * 0.6, { silhouette: 'rgba(4,24,44,0.55)' });
@@ -280,7 +479,7 @@ function drawPlay(ctx, g, t, ui, buttons) {
   // hooked fish + predator + line
   let fishPos = null;
   if (g.fish && (g.phase === 'fight' || g.phase === 'decision' || g.phase === 'predator')) {
-    if (g.phase === 'decision') fishPos = { x: 512, y: SURFACE + 34 + Math.sin(t * 7) * 5 };
+    if (g.phase === 'decision') fishPos = { x: 528, y: SURFACE + 58 + Math.sin(t * 7) * 5 };
     else if (g.phase === 'predator') fishPos = { x: 600, y: bandCenterY(g.hookBand) + Math.sin(t * 5) * 8 };
     else fishPos = { x: 780 - g.reelProgress * 2.4, y: bandCenterY(g.hookBand) - g.reelProgress * 0.55 + Math.sin(t * 6) * 7 };
     const len = 92 + Math.min(90, g.fish.kg * 7);
@@ -296,21 +495,26 @@ function drawPlay(ctx, g, t, ui, buttons) {
     drawFish(ctx, fishPos.x, fishPos.y, len, g.fish.species, -1, t * 1.6);
     // name plate over hooked fish
     const label = g.fish.species.name + ' ' + g.fish.kg.toFixed(1) + 'kg · ' + g.chainValue + 'c';
-    ctx.font = '800 14px "Trebuchet MS", Verdana, sans-serif';
-    const tw = ctx.measureText(label).width + 22;
-    panel(ctx, fishPos.x - tw / 2, fishPos.y - len * 0.42 - 40, tw, 27, 'rgba(6,48,74,0.82)');
-    text(ctx, label, fishPos.x, fishPos.y - len * 0.42 - 26, 14, '#ffffff', 'center');
+    ctx.font = '800 15px "Trebuchet MS", Verdana, sans-serif';
+    const tw = ctx.measureText(label).width + 24;
+    const lx = Math.max(108 + tw / 2, Math.min(912 - tw / 2, fishPos.x + 44));
+    const ly = Math.max(56, fishPos.y - len * 0.42 - 42);
+    panel(ctx, lx - tw / 2, ly, tw, 29, 'rgba(6,48,74,0.88)');
+    text(ctx, label, lx, ly + 15, 15, '#ffffff', 'center');
   }
   if (g.predator && fishPos) {
-    const px = fishPos.x + 96 + g.predator.x * 185;
-    const py = fishPos.y + 66 + Math.sin(t * 2.4) * 8;
-    const plen = 168 + g.predator.def.tier * 23;
+    const plen = 182 + g.predator.def.tier * 23;
+    // whole predator incl. tail stays left of the chain ladder (panel starts x=922)
+    const px = Math.min(876 - plen * 0.70, fishPos.x + 100 + g.predator.x * 120);
+    const py = fishPos.y + 92 + Math.sin(t * 2.4) * 8;
     drawFish(ctx, px, py, plen, g.predator.def, -1, t * 1.2);
     const label = g.predator.def.name + ' ' + g.predator.kg.toFixed(0) + 'kg · STRIKE IN ' + Math.max(0, g.predator.timer).toFixed(0) + 's';
-    ctx.font = '900 15px "Trebuchet MS", Verdana, sans-serif';
-    const tw = ctx.measureText(label).width + 24;
-    panel(ctx, Math.min(px - tw / 2, 1004 - tw), py - plen * 0.30 - 44, tw, 29, 'rgba(122,26,26,0.88)');
-    text(ctx, label, Math.min(px, 1004 - tw / 2), py - plen * 0.30 - 29, 15, '#ffe2e2', 'center');
+    ctx.font = '900 16px "Trebuchet MS", Verdana, sans-serif';
+    const tw = ctx.measureText(label).width + 26;
+    const lx = Math.max(108 + tw / 2, Math.min(912 - tw / 2, px));
+    const ly = py - plen * 0.30 - 46;
+    panel(ctx, lx - tw / 2, ly, tw, 31, 'rgba(122,26,26,0.9)');
+    text(ctx, label, lx, ly + 16, 16, '#ffe2e2', 'center');
   }
   // line from rod tip to fish (or lure while waiting/casting)
   let lineEnd = fishPos;
@@ -347,17 +551,20 @@ function bottomStrip(ctx, g, t, ui, buttons) {
   if (g.phase === 'decision' && g.fish) {
     const nextMult = CHAIN_MULTS[Math.min(3, g.chain + 1)];
     const target = Math.round(g.chainValue * 2.6);
-    text(ctx, 'SNAP RISK ' + g.snapRisk + '%   LINE ' + Math.max(0, Math.round(g.lineHp)) + '/' + g.lineMax() + '   CHAIN x' + CHAIN_MULTS[g.chain], 548, 648, 15, '#aee6f5', 'center');
-    buttons.push({ id: 'land', x: 150, y: 660, w: 360, h: 44 });
-    rr(ctx, 150, 660, 360, 44, 12); ctx.fillStyle = '#2ea86a'; ctx.fill();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
-    text(ctx, 'LAND IT · +' + g.chainValue + 'c SAFE  [L]', 330, 683, 19, '#ffffff', 'center');
-    buttons.push({ id: 'livebait', x: 540, y: 660, w: 420, h: 44 });
-    const grad = ctx.createLinearGradient(540, 660, 960, 704);
-    grad.addColorStop(0, '#e85d1e'); grad.addColorStop(1, '#c22e2e');
-    rr(ctx, 540, 660, 420, 44, 12); ctx.fillStyle = grad; ctx.fill();
-    ctx.strokeStyle = '#ffd76a'; ctx.lineWidth = 2.6; ctx.stroke();
-    text(ctx, 'LIVE BAIT x' + nextMult + ' · AIM ' + target + 'c  [B]', 750, 683, 19, '#ffffff', 'center');
+    const apexIn = g.predator ? '   APEX IN ' + Math.max(0, g.predator.timer).toFixed(0) + 's' : '';
+    text(ctx, 'SNAP RISK ' + g.snapRisk + '%   LINE ' + Math.max(0, Math.round(g.lineHp)) + '/' + g.lineMax() + apexIn + '   CHAIN x' + CHAIN_MULTS[g.chain], 548, 646, 16.5, g.snapRisk > 55 ? '#ffb0b0' : '#aee6f5', 'center');
+    buttons.push({ id: 'land', x: 132, y: 658, w: 392, h: 48 });
+    const lgrad = ctx.createLinearGradient(132, 658, 132, 706);
+    lgrad.addColorStop(0, '#3cc47c'); lgrad.addColorStop(1, '#1e8c52');
+    rr(ctx, 132, 658, 392, 48, 13); ctx.fillStyle = lgrad; ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4; ctx.stroke();
+    text(ctx, 'LAND IT · +' + g.chainValue + 'c SAFE  [L]', 328, 683, 21, '#ffffff', 'center');
+    buttons.push({ id: 'livebait', x: 544, y: 658, w: 436, h: 48 });
+    const grad = ctx.createLinearGradient(544, 658, 980, 706);
+    grad.addColorStop(0, '#f06a24'); grad.addColorStop(1, '#c22e2e');
+    rr(ctx, 544, 658, 436, 48, 13); ctx.fillStyle = grad; ctx.fill();
+    ctx.strokeStyle = '#ffd76a'; ctx.lineWidth = 3; ctx.stroke();
+    text(ctx, 'LIVE BAIT x' + nextMult + ' · AIM ' + target + 'c  [B]', 762, 683, 21, '#ffffff', 'center');
     return;
   }
   if (g.phase === 'fight' || g.phase === 'predator') {
@@ -409,39 +616,66 @@ function bottomStrip(ctx, g, t, ui, buttons) {
 
 function drawTitle(ctx, g, t, buttons) {
   skyAndSea(ctx, g, t);
-  drawFish(ctx, 620 + Math.sin(t * 0.2) * 160, bandCenterY(4) + 10, 520, PREDATORS[5], 1, t * 0.6, { silhouette: 'rgba(4,24,44,0.6)' });
-  drawBoat(ctx, 920, SURFACE - 14, 320, t, '#c46a2e', '#8a4a1e');
-  drawFisher(ctx, 908, SURFACE - 72, 0.88, t, 0.25, false);
-  // hero hooked fish + predator tease
-  drawFish(ctx, 640, bandCenterY(2), 150, SPECIES[11], -1, t * 1.6);
-  drawFish(ctx, 920, bandCenterY(3), 300, PREDATORS[2], -1, t * 1.1);
-  panel(ctx, 92, 64, 560, 300, 'rgba(6,48,74,0.82)');
-  textShadow(ctx, 'BAITLADDER', 372, 122, 58, '#ffd76a', 'center');
-  textShadow(ctx, 'APEX CHAIN', 372, 176, 44, '#ffffff', 'center');
-  text(ctx, 'Land it safe — or feed it to something bigger.', 372, 222, 17, '#aee6f5', 'center', 700);
-  const chips = ['24 SPECIES', '5 DEPTH BANDS', '6 PREDATORS', 'x8 CHAIN', '7-DAY MARKET', '4 SPOTS'];
-  chips.forEach((c, i) => {
-    const x = 128 + (i % 3) * 168, y = 248 + Math.floor(i / 3) * 42;
-    rr(ctx, x, y, 156, 32, 9); ctx.fillStyle = 'rgba(255,215,106,0.22)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,215,106,0.8)'; ctx.lineWidth = 1.4; ctx.stroke();
-    text(ctx, c, x + 78, y + 16, 13.5, '#ffe9a8', 'center');
+  // keyart scene: fisher mid-strike right, hooked tuna centre, predator closing,
+  // APEX silhouette cruising the abyss — no panel boxes over the scene
+  drawFish(ctx, 660 + Math.sin(t * 0.2) * 110, bandCenterY(4) + 26, 500, PREDATORS[5], 1, t * 0.6, { silhouette: 'rgba(4,24,44,0.48)' });
+  drawBoat(ctx, 946, SURFACE - 14, 330, t, '#c46a2e', '#8a4a1e');
+  const tip = drawFisher(ctx, 934, SURFACE - 74, 0.94, t, 0.42, false);
+  const heroFish = { x: 724, y: bandCenterY(2) - 6 };
+  drawFish(ctx, heroFish.x, heroFish.y, 168, SPECIES[11], -1, t * 1.6);
+  drawFish(ctx, 966, bandCenterY(3) + 16, 316, PREDATORS[2], -1, t * 1.1);
+  // taut line rod tip -> hooked fish + splash crown
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)'; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(tip.x, tip.y);
+  ctx.quadraticCurveTo((tip.x + heroFish.x) / 2, Math.max(tip.y, heroFish.y) + 8, heroFish.x + 58, heroFish.y - 14);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 2.6;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.ellipse(heroFish.x + 40, SURFACE + 8, 36 + i * 24, 8 + i * 4, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // title lockup top-left, text over sky with soft shadow only
+  textShadow(ctx, 'BAITLADDER', 64, 104, 72, '#ffd76a', 'left');
+  textShadow(ctx, 'APEX CHAIN', 66, 162, 50, '#ffffff', 'left');
+  textShadow(ctx, 'Land it safe — or feed it to something bigger.', 68, 202, 18, '#ffffff', 'left', 800);
+  // spec chips: one translucent row under the tagline
+  const chips = ['24 SPECIES', '5 BANDS', '6 PREDATORS', 'x8 CHAIN', '7-DAY MARKET', '8 BAITS', '12 TACKLE'];
+  let chipX = 64;
+  ctx.font = '800 13px "Trebuchet MS", Verdana, sans-serif';
+  chips.forEach((c) => {
+    const w = ctx.measureText(c).width + 24;
+    rr(ctx, chipX, 232, w, 30, 15); ctx.fillStyle = 'rgba(6,48,74,0.62)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,215,106,0.85)'; ctx.lineWidth = 1.4; ctx.stroke();
+    text(ctx, c, chipX + w / 2, 248, 13, '#ffe9a8', 'center');
+    chipX += w + 9;
   });
-  buttons.push({ id: 'start', x: 212, y: 392, w: 320, h: 58 });
-  const grad = ctx.createLinearGradient(212, 392, 532, 450);
-  grad.addColorStop(0, '#ffb84d'); grad.addColorStop(1, '#e85d1e');
-  rr(ctx, 212, 392, 320, 58, 14); ctx.fillStyle = grad; ctx.fill();
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4; ctx.stroke();
-  text(ctx, 'START FISHING  [ENTER]', 372, 422, 21, '#ffffff', 'center');
-  panel(ctx, 92, 472, 560, 196, 'rgba(255,251,238,0.94)');
-  text(ctx, 'HOW THE LADDER WORKS', 372, 500, 16, '#0d4a6e', 'center');
+  // ladder rules as four numbered translucent strips, left column
   const lines = [
-    '1. Cast into a depth band. Reel the fish in — mind the tension.',
-    '2. LAND it for safe coins, or LIVE-BAIT it: x2, x4, x8 chain.',
-    '3. A bigger predator comes for the bait. Snap = chain gone.',
-    '4. Sell into a 7-day market. Beat the rival boat to ' + CONTRACT_GOAL + 'c.',
+    'Cast into a depth band — reel it in, mind the tension',
+    'LAND it safe, or LIVE-BAIT it: x2 · x4 · x8 chain',
+    'A bigger predator comes for the bait — snap = chain gone',
+    'Sell into a 7-day market — beat the rival boat to ' + CONTRACT_GOAL + 'c',
   ];
-  lines.forEach((l, i) => text(ctx, l, 124, 534 + i * 30, 14.5, '#2c4a62', 'left', 700));
-  text(ctx, 'SPACE cast/reel · L land · B live-bait · 1-4 spot · Q bait · J journal · M market', 640, 700, 13.5, '#ffffff', 'center', 700);
+  lines.forEach((l, i) => {
+    const y = 300 + i * 46;
+    rr(ctx, 64, y, 492, 38, 11); ctx.fillStyle = 'rgba(6,48,74,0.58)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(92, y + 19, 13, 0, Math.PI * 2);
+    ctx.fillStyle = '#ffd76a'; ctx.fill();
+    text(ctx, String(i + 1), 92, y + 20, 14, '#7a3c12', 'center');
+    text(ctx, l, 118, y + 20, 14, '#ffffff', 'left', 700);
+  });
+  buttons.push({ id: 'start', x: 64, y: 500, w: 340, h: 62 });
+  const grad = ctx.createLinearGradient(64, 500, 404, 562);
+  grad.addColorStop(0, '#ffb84d'); grad.addColorStop(1, '#e85d1e');
+  rr(ctx, 64, 500, 340, 62, 15); ctx.fillStyle = grad; ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6; ctx.stroke();
+  text(ctx, 'START FISHING  [ENTER]', 234, 532, 22, '#ffffff', 'center');
+  // controls strip bottom, translucent, clear of the abyss silhouette head
+  rr(ctx, 64, 664, 700, 34, 10); ctx.fillStyle = 'rgba(6,48,74,0.66)'; ctx.fill();
+  text(ctx, 'SPACE cast/reel · L land · B live-bait · 1-4 spot · Q bait · J journal · M market', 414, 682, 13.5, '#eafcff', 'center', 700);
   topBar(ctx, g, buttons);
 }
 
