@@ -1,10 +1,10 @@
-// LEAPFALL: GORGE CHAIN — catalogue: 24 river species, 5 falls tiers, 6 predators, 8 flies, 12 tackle.
+// LEAPFALL: GORGE CHAIN — catalogue: 24 river species, 5 depth zones, 6 predators, 8 flies, 12 tackle.
 export const BANDS = [
-  { name: 'LOWER RUN', depth: 'TIER 1', top: '#2fb7a5', bottom: '#147d78', label: '#eafff8' },
-  { name: 'FERN POOL', depth: 'TIER 2', top: '#25a8b8', bottom: '#0f6f8c', label: '#e6fbff' },
-  { name: 'SALMON STEPS', depth: 'TIER 3', top: '#1d92c4', bottom: '#0b5d94', label: '#e2f4ff' },
-  { name: 'MIST FALLS', depth: 'TIER 4', top: '#2a7fc0', bottom: '#0d4a86', label: '#dcefff' },
-  { name: 'CROWN POOL', depth: 'TIER 5', top: '#3a6fc4', bottom: '#123a78', label: '#d8e9ff' },
+  { name: 'SHALLOWS', depth: '0-5m', top: '#2fb7a5', bottom: '#147d78', label: '#eafff8' },
+  { name: 'REED BED', depth: '5-12m', top: '#25a8b8', bottom: '#0f6f8c', label: '#e6fbff' },
+  { name: 'SALMON RUN', depth: '12-25m', top: '#1d92c4', bottom: '#0b5d94', label: '#e2f4ff' },
+  { name: 'DEEP CHANNEL', depth: '25-45m', top: '#2a7fc0', bottom: '#0d4a86', label: '#dcefff' },
+  { name: 'CROWN DEEP', depth: '45m+', top: '#3a6fc4', bottom: '#123a78', label: '#d8e9ff' },
 ];
 
 export const SPECIES = [
@@ -61,8 +61,8 @@ export const TACKLE = [
   { name: 'Titanium Reel', price: 260, effect: 'reel', amount: 0.30, blurb: '+30% reel speed' },
   { name: 'Calm Hands', price: 90, effect: 'snap', amount: 0.18, blurb: '-18% snap risk' },
   { name: 'Steady Grip', price: 200, effect: 'snap', amount: 0.25, blurb: '-25% snap risk' },
-  { name: 'Cliff Boots', price: 80, effect: 'deep', amount: 1, blurb: 'casts reach 1 tier higher' },
-  { name: 'Rope Harness', price: 220, effect: 'deep', amount: 1, blurb: 'casts reach 1 tier higher' },
+  { name: 'Cliff Boots', price: 80, effect: 'deep', amount: 1, blurb: 'casts reach 1 depth deeper' },
+  { name: 'Rope Harness', price: 220, effect: 'deep', amount: 1, blurb: 'casts reach 1 depth deeper' },
   { name: 'Market Charm', price: 110, effect: 'price', amount: 0.12, blurb: '+12% sale prices' },
   { name: 'Guild Seal', price: 280, effect: 'price', amount: 0.20, blurb: '+20% sale prices' },
   { name: 'Extra Cooler', price: 100, effect: 'casts', amount: 2, blurb: '+2 casts per day' },
@@ -70,10 +70,10 @@ export const TACKLE = [
 ];
 
 export const SPOTS = [
-  { name: 'Lower Run', bias: [3, 2, 1, 0, 0], note: 'easy water' },
-  { name: 'Fern Pool', bias: [1, 3, 2, 0, 0], note: 'trout mix' },
-  { name: 'Salmon Steps', bias: [0, 1, 3, 2, 0], note: 'the leap' },
-  { name: 'Crown Falls', bias: [0, 0, 1, 2, 3], note: 'giants above' },
+  { name: 'Shallows', bias: [3, 2, 1, 0, 0], note: 'easy water' },
+  { name: 'Reed Bed', bias: [1, 3, 2, 0, 0], note: 'trout mix' },
+  { name: 'Salmon Run', bias: [0, 1, 3, 2, 0], note: 'salmon water' },
+  { name: 'Crown Deep', bias: [0, 0, 1, 2, 3], note: 'giants below' },
 ];
 
 export const MARKET_DAYS = [
