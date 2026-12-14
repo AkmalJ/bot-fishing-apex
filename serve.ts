@@ -7,7 +7,7 @@ const port = Number(process.argv[2] || 8080);
 const root = join(import.meta.dirname, 'game');
 const types: Record<string, string> = {
   '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css',
-  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg',
+  '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp',
 };
 createServer((req, res) => {
   const path = (req.url || '/').split('?')[0];

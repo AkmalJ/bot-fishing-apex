@@ -19,7 +19,9 @@ move per tier, upgrade 12 tackle items, and beat the rival angler to the
 - Tension reeling against the current with exact forecast: snap risk %, line
   HP, predator strike timer, chain multiplier
 - Catch ledger, gorge journal, camp market/shop, contract race vs a rival
-- Original canvas art and WebAudio river loop + fishing SFX, fully offline
+- Hand-painted oil-painting gorge, fisher, salmon and predator art with live
+  mist, foam, splash and line-tension effects; WebAudio river loop + fishing
+  SFX, fully offline
 
 Play: open `game/index.html` in a desktop browser, or `node serve.ts` and visit
 http://localhost:8080. Controls: SPACE cast/reel, L land, B live-bait, 1-4

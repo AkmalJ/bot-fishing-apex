@@ -4,6 +4,23 @@ import { BANDS, SPECIES, BAITS, TACKLE, SPOTS, CONTRACT_GOAL, CHAIN_MULTS } from
 export const W = 1280;
 export const H = 720;
 const FONT = '"Trebuchet MS", Verdana, sans-serif';
+// v4 painted art (oil-painting gorge + sprites), loaded once
+const ART = {};
+let artLoaded = 0;
+for (const [key, src] of [['gorge', 'assets/gorge.jpg'], ['fisher', 'assets/fisher.webp'],
+  ['salmon', 'assets/salmon.webp'], ['predator', 'assets/predator.webp']]) {
+  const img = new Image();
+  img.onload = () => { artLoaded++; };
+  img.src = src;
+  ART[key] = img;
+}
+export function isArtReady() { return artLoaded >= 4; }
+function sprite(ctx, img, x, y, w) {
+  if (!img.complete || !img.naturalWidth) return 0;
+  const h = w * img.naturalHeight / img.naturalWidth;
+  ctx.drawImage(img, x, y, w, h);
+  return h;
+}
 
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
@@ -112,7 +129,42 @@ function pool(ctx, x, y, w, h, band, t) {
   ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2.4;
   ctx.beginPath(); ctx.ellipse(x, y + h - 10, w / 2 - 4, h * 0.22, 0, 0.18 * Math.PI, 0.82 * Math.PI); ctx.stroke();
 }
-function gorge(ctx, t) {
+function gorge(ctx, t, labels = true) {
+  if (ART.gorge.complete && ART.gorge.naturalWidth) {
+    ctx.drawImage(ART.gorge, 0, 0, W, H);
+    // drifting mist bands over the falls
+    for (let i = 0; i < 3; i++) {
+      const mx = 420 + i * 260 + Math.sin(t * 0.24 + i * 2.1) * 34;
+      const mg = ctx.createRadialGradient(mx, 330 + i * 90, 8, mx, 330 + i * 90, 190);
+      mg.addColorStop(0, 'rgba(255,250,235,0.20)'); mg.addColorStop(1, 'rgba(255,250,235,0)');
+      ctx.fillStyle = mg; ctx.fillRect(mx - 200, 130 + i * 90, 400, 400);
+    }
+    // tier labels pinned to the painted pools (measured on gorge.jpg 1280x720)
+    const tiers = [['TIER 5 · CROWN POOL', 862, 138], ['TIER 4 · MIST FALLS', 596, 318],
+      ['TIER 3 · SALMON STEPS', 782, 430], ['TIER 2 · FERN POOL', 322, 438], ['TIER 1 · LOWER RUN', 640, 578]];
+    if (labels) for (const [s, x, y] of tiers) pill(ctx, s, x, y, 13, '#ffe9b8', 'rgba(10,38,48,0.72)');
+    // living water: foam rings + current ripples on the painted pools, falls shimmer
+    const pools = [[760, 318, 150], [820, 428, 140], [500, 432, 110], [730, 584, 130]];
+    pools.forEach(([px, py, pw], i) => {
+      for (let k = 0; k < 3; k++) {
+        const ph = (t * 0.35 + k / 3 + i * 0.17) % 1;
+        ctx.strokeStyle = 'rgba(240,252,255,' + (0.34 * (1 - ph)) + ')'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.ellipse(px, py, pw * ph, pw * 0.16 * ph, 0, 0, 7); ctx.stroke();
+      }
+    });
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (const [fx2, fy2, fh] of [[952, 180, 190], [612, 352, 84], [792, 486, 96], [408, 486, 80]]) {
+      const fg = ctx.createLinearGradient(fx2, fy2, fx2, fy2 + fh);
+      fg.addColorStop(0, 'rgba(255,246,220,' + (0.10 + Math.sin(t * 3 + fx2) * 0.04) + ')');
+      fg.addColorStop(1, 'rgba(255,246,220,0)');
+      ctx.fillStyle = fg; ctx.fillRect(fx2 - 16, fy2, 32, fh);
+    }
+    ctx.restore();
+    return;
+  }
+  gorgeVector(ctx, t);
+}
+function gorgeVector(ctx, t) {
   const sky = ctx.createLinearGradient(0, 0, 0, 300);
   sky.addColorStop(0, '#8fd4ee'); sky.addColorStop(0.6, '#cdeeda'); sky.addColorStop(1, '#fdf0c4');
   ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
@@ -252,6 +304,14 @@ function splashArc(ctx, x, y, t, scale = 1) {
   }
 }
 function fisher(ctx, x, y, s, t, rodTip) {
+  // painted sprite: x,y = feet center, s = height px; rod tip at sprite frac (0.97, 0.03)
+  const w = s * 340 / 704;
+  ctx.fillStyle = 'rgba(20,16,8,0.42)';
+  ctx.beginPath(); ctx.ellipse(x, y + 4, w * 0.44, 11, 0, 0, 7); ctx.fill();
+  const bob = Math.sin(t * 2.2) * 2;
+  if (!sprite(ctx, ART.fisher, x - w / 2, y - s + bob, w)) fisherVector(ctx, x, y, 232, t, rodTip || { x: 205, y: -205 });
+}
+function fisherVector(ctx, x, y, s, t, rodTip) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s / 200, s / 200);
   ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(0, 4, 52, 10, 0, 0, 7); ctx.fill();
   ctx.strokeStyle = '#2e4a3a'; ctx.lineWidth = 17; ctx.lineCap = 'round';
@@ -317,8 +377,14 @@ function topBar(ctx, g) {
 }
 function ledger(ctx, g) {
   const x = 1018, y = 60, w = 248, h = 500;
-  ctx.fillStyle = 'rgba(8,36,48,0.82)'; rr(ctx, x, y, w, h, 14); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,217,150,0.65)'; ctx.lineWidth = 2; rr(ctx, x, y, w, h, 14); ctx.stroke();
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+  const lg = ctx.createLinearGradient(x, y, x + w, y + h);
+  lg.addColorStop(0, 'rgba(16,52,66,0.92)'); lg.addColorStop(0.5, 'rgba(10,40,54,0.90)'); lg.addColorStop(1, 'rgba(7,30,42,0.94)');
+  ctx.fillStyle = lg; rr(ctx, x, y, w, h, 14); ctx.fill();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.strokeStyle = 'rgba(255,217,150,0.75)'; ctx.lineWidth = 2; rr(ctx, x, y, w, h, 14); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.20)'; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(x + 14, y + 3); ctx.lineTo(x + w - 14, y + 3); ctx.stroke();
   txt(ctx, "TODAY'S LEDGER", x + w / 2, y + 26, 19, '#ffe9b8', 'center');
   const dayValue = g.log.filter((e) => e.day === g.day).reduce((a, e) => a + e.coins, 0);
   txt(ctx, 'caught ' + g.caughtCount + ' · ' + g.caughtKg + 'kg · best ' + g.bestKg + 'kg', x + w / 2, y + 50, 14, '#cfeaf5', 'center');
@@ -362,10 +428,15 @@ function chainRail(ctx, g) {
   });
 }
 function button(ctx, buttons, id, x, y, w, h, label, bg, fg = '#ffffff', size = 20) {
+  ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 5;
   const g = ctx.createLinearGradient(0, y, 0, y + h);
-  g.addColorStop(0, bg); g.addColorStop(1, shade(bg));
+  g.addColorStop(0, bg); g.addColorStop(0.55, bg); g.addColorStop(1, shade(bg));
   ctx.fillStyle = g; rr(ctx, x, y, w, h, 13); ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2; rr(ctx, x, y, w, h, 13); ctx.stroke();
+  ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+  ctx.fillStyle = 'rgba(255,255,255,0.28)'; rr(ctx, x + 4, y + 3, w - 8, h * 0.42, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.80)'; ctx.lineWidth = 2; rr(ctx, x, y, w, h, 13); ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x + 12, y + h - 2); ctx.lineTo(x + w - 12, y + h - 2); ctx.stroke();
   ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowOffsetY = 2;
   txt(ctx, label, x + w / 2, y + h / 2 + 1, size, fg, 'center');
   ctx.shadowOffsetY = 0;
@@ -375,43 +446,55 @@ function button(ctx, buttons, id, x, y, w, h, label, bg, fg = '#ffffff', size = 
 // ---------- scenes ----------
 function playScene(ctx, g, t, ui, buttons) {
   gorge(ctx, t);
-  const amb = [[470, 452, 92, 10], [790, 470, 76, 12], [560, 318, 66, 5], [830, 300, 58, 15]];
-  for (const [x, y, len, si] of amb) {
-    const leap = Math.abs(Math.sin(t * 0.9 + x)) * 26;
-    drawFish(ctx, x, y - leap, len, SPECIES[si], t, x % 2 ? 1 : -1, -0.5 + leap * 0.012, 0.92);
-    if (leap < 6) splashArc(ctx, x, y + 8, t, 0.55);
+  // ambient leaps in the painted pools (small painted salmon, hue-shifted)
+  for (const [x, y, w, hue] of [[600, 392, 120, 40], [820, 300, 96, -30]]) {
+    const leap = Math.abs(Math.sin(t * 0.9 + x)) * 30;
+    ctx.save(); ctx.filter = 'hue-rotate(' + hue + 'deg) saturate(0.85)';
+    ctx.globalAlpha = 0.92;
+    sprite(ctx, ART.salmon, x - w / 2, y - leap - w * 0.55, w);
+    ctx.restore();
+    if (leap < 7) splashArc(ctx, x, y + 10, t, 0.6);
   }
-  const rodTip = { x: 205, y: -205 };
-  const fx = 178, fy = 548, fs = 232;
-  const tipWorld = { x: fx + rodTip.x * fs / 200, y: fy + rodTip.y * fs / 200 };
+  const fx = 128, fy = 602, fs = 372;
+  const tipWorld = { x: fx + 24, y: fy - 344 };
   if (g.predator && (g.phase === 'decision' || g.phase === 'predator')) {
-    const px = g.phase === 'predator' ? 540 + g.predator.x * 280 : 758;
-    const py = g.phase === 'predator' ? 300 : 196;
-    drawFish(ctx, px, py, 292, g.predator.def, t, -1, 0.06);
-    splashArc(ctx, px - 120, py + 34, t, 0.9);
+    const pw = 392;
+    const px = g.phase === 'predator' ? 470 + g.predator.x * 220 : 548;
+    const py = (g.phase === 'predator' ? 96 : 58) + Math.sin(t * 1.7) * 5;
+    ctx.fillStyle = 'rgba(8,24,30,0.35)';
+    ctx.beginPath(); ctx.ellipse(px + pw / 2, py + pw * 0.46, pw * 0.42, 15, 0, 0, 7); ctx.fill();
+    sprite(ctx, ART.predator, px, py, pw);
+    splashArc(ctx, px + 60, py + pw * 0.44, t, 0.9);
     pill(ctx, g.predator.def.name + ' ' + g.predator.kg + 'kg · STRIKE IN ' + Math.ceil(g.predator.timer) + 's',
-      Math.min(758, px), py - 74, 16, '#ffffff', 'rgba(140,32,24,0.88)');
+      px + pw / 2, 66, 16, '#ffffff', 'rgba(140,32,24,0.90)');
   }
   let mouth = null;
   if (g.fish && (g.phase === 'fight' || g.phase === 'decision' || g.phase === 'predator')) {
-    const hx = 578, hy = 352 + Math.sin(t * 2.4) * 7;
-    const len = 352;
-    drawFish(ctx, hx, hy, len, g.fish.species, t, 1, -0.58);
-    splashArc(ctx, hx - 118, hy + 108, t, 1.25);
-    mouth = { x: hx + Math.cos(-0.58) * len * 0.52, y: hy + Math.sin(-0.58) * len * 0.52 };
-    pill(ctx, g.fish.species.name + ' ' + g.fish.kg + 'kg · ' + g.chainValue + 'c', hx + 6, hy - 128, 17, '#ffffff', 'rgba(8,44,64,0.88)');
+    const sw = 396, sx = 372, sy = 178 + Math.sin(t * 2.4) * 7;
+    ctx.fillStyle = 'rgba(8,24,30,0.30)';
+    ctx.beginPath(); ctx.ellipse(sx + sw * 0.48, sy + sw * 0.94, sw * 0.36, 14, 0, 0, 7); ctx.fill();
+    sprite(ctx, ART.salmon, sx, sy, sw);
+    splashArc(ctx, sx + 70, sy + sw * 0.92, t, 1.3);
+    mouth = { x: sx + sw * 0.90, y: sy + sw * 0.13 };
+    pill(ctx, g.fish.species.name + ' ' + g.fish.kg + 'kg · ' + g.chainValue + 'c', sx + 118, sy + 6, 17, '#ffffff', 'rgba(8,44,64,0.88)');
   } else if (g.phase === 'casting' || g.phase === 'waiting') {
     splashArc(ctx, 640, 470, t, 0.8);
     mouth = { x: 640, y: 462 };
   }
-  fisher(ctx, fx, fy, fs, t, rodTip);
+  fisher(ctx, fx, fy, fs, t, null);
   if (mouth) {
-    ctx.strokeStyle = 'rgba(255,255,255,0.92)'; ctx.lineWidth = 2.2;
-    const sag = g.phase === 'decision' || g.phase === 'fight' ? 14 : 46;
+    const tense = g.phase === 'fight' || g.phase === 'decision';
+    ctx.strokeStyle = tense && g.tension > 75 ? 'rgba(255,120,90,0.98)' : 'rgba(255,255,255,0.94)';
+    ctx.lineWidth = tense ? 2.6 : 2.2;
+    ctx.shadowColor = 'rgba(255,240,200,0.8)'; ctx.shadowBlur = tense ? 5 : 2;
+    const vib = tense ? Math.sin(t * 42) * Math.min(4, g.tension / 22) : 0;
+    const sag = tense ? 10 + vib : 46;
     ctx.beginPath(); ctx.moveTo(tipWorld.x, tipWorld.y);
     ctx.quadraticCurveTo((tipWorld.x + mouth.x) / 2, (tipWorld.y + mouth.y) / 2 + sag, mouth.x, mouth.y);
-    ctx.stroke();
+    ctx.stroke(); ctx.shadowBlur = 0;
     ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(mouth.x, mouth.y, 4.5, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,211,77,0.85)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(mouth.x, mouth.y, 9 + Math.sin(t * 6) * 2, 0, 7); ctx.stroke();
   }
   if (g.bannerT > 0 && g.banner) {
     ctx.globalAlpha = Math.min(1, g.bannerT);
@@ -457,14 +540,19 @@ function playScene(ctx, g, t, ui, buttons) {
   button(ctx, buttons, 'mute', 1196, 564, 68, 26, 'SOUND', '#33566b', '#ffffff', 12);
 }
 function titleScene(ctx, g, t, buttons) {
-  gorge(ctx, t);
-  drawFish(ctx, 892, 402 + Math.sin(t * 2.2) * 7, 364, SPECIES[10], t, 1, -0.6);
-  splashArc(ctx, 700, 512, t, 1.35);
-  drawFish(ctx, 912, 192, 258, { name: 'CROWN MAW', body: '#1a2e3c', belly: '#a8d2e8', fin: '#0c1a26', shape: 0.46, teeth: 1 }, t, -1, 0.05, 0.94);
-  fisher(ctx, 178, 548, 232, t, { x: 205, y: -205 });
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 2.2;
-  ctx.beginPath(); ctx.moveTo(416, 310);
-  ctx.quadraticCurveTo(660, 330, 892 + Math.cos(-0.6) * 190, 402 + Math.sin(-0.6) * 190); ctx.stroke();
+  gorge(ctx, t, false);
+  const dg = ctx.createLinearGradient(0, 0, 760, 0);
+  dg.addColorStop(0, 'rgba(6,26,36,0.62)'); dg.addColorStop(1, 'rgba(6,26,36,0)');
+  ctx.fillStyle = dg; ctx.fillRect(0, 46, 760, H - 46);
+  sprite(ctx, ART.predator, 796, 66 + Math.sin(t * 1.6) * 5, 392);
+  sprite(ctx, ART.salmon, 700, 238 + Math.sin(t * 2.2) * 7, 420);
+  splashArc(ctx, 770, 600, t, 1.35);
+  fisher(ctx, 128, 602, 372, t, null);
+  ctx.strokeStyle = 'rgba(255,255,255,0.94)'; ctx.lineWidth = 2.4;
+  ctx.shadowColor = 'rgba(255,240,200,0.8)'; ctx.shadowBlur = 5;
+  ctx.beginPath(); ctx.moveTo(152, 258);
+  ctx.quadraticCurveTo(620, 250, 700 + 420 * 0.90, 238 + 420 * 0.13); ctx.stroke();
+  ctx.shadowBlur = 0;
   ctx.shadowColor = 'rgba(6,40,60,0.55)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
   txt(ctx, 'LEAPFALL', 58, 104, 84, '#ffe9b8');
   txt(ctx, 'GORGE CHAIN', 62, 168, 52, '#ffffff');
@@ -490,17 +578,20 @@ function titleScene(ctx, g, t, buttons) {
   ];
   rules.forEach((r, i) => {
     const y = 348 + i * 46;
-    ctx.fillStyle = 'rgba(8,40,58,0.78)'; rr(ctx, 330, y - 19, 500, 38, 10); ctx.fill();
-    ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(358, y, 13, 0, 7); ctx.fill();
-    txt(ctx, String(i + 1), 358, y + 1, 15, '#17301f', 'center');
-    txt(ctx, r, 384, y + 1, 16, '#f2f9fc');
+    ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 4;
+    ctx.fillStyle = 'rgba(8,40,58,0.84)'; rr(ctx, 252, y - 19, 478, 38, 10); ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = 'rgba(255,217,150,0.45)'; ctx.lineWidth = 1.4; rr(ctx, 252, y - 19, 478, 38, 10); ctx.stroke();
+    ctx.fillStyle = '#ffd34d'; ctx.beginPath(); ctx.arc(280, y, 13, 0, 7); ctx.fill();
+    txt(ctx, String(i + 1), 280, y + 1, 15, '#17301f', 'center');
+    txt(ctx, r, 306, y + 1, 16, '#f2f9fc');
   });
-  button(ctx, buttons, 'start', 330, 548, 340, 62, 'START FISHING  [ENTER]', '#e85d1e', '#ffffff', 23);
+  button(ctx, buttons, 'start', 252, 548, 340, 62, 'START FISHING  [ENTER]', '#e85d1e', '#ffffff', 23);
   txt(ctx, 'SPACE cast/reel · L land · B live-bait · 1-4 tier · Q fly · J journal · M market', 640, 700, 15, '#eaf6ff', 'center');
   topBar(ctx, g);
 }
 function journalScene(ctx, g, t, buttons) {
-  gorge(ctx, t);
+  gorge(ctx, t, false);
   ctx.fillStyle = 'rgba(6,30,44,0.72)'; ctx.fillRect(0, 46, W, H - 46);
   txt(ctx, 'GORGE JOURNAL — 24 SPECIES · 5 TIERS', 640, 84, 30, '#ffe9b8', 'center');
   txt(ctx, 'seen ' + g.journal.size + '/24 · market multiplier per tier on the left of each row', 640, 114, 16, '#bfe6f2', 'center');
@@ -513,7 +604,12 @@ function journalScene(ctx, g, t, buttons) {
     SPECIES.filter((s) => s.band === bi).forEach((s, i) => {
       const x = 330 + i * 184;
       const seen = g.journal.has(s.name);
-      drawFish(ctx, x, y + 36, 128, s, t, 1, 0, seen ? 1 : 0.28);
+      ctx.save();
+      ctx.filter = seen ? 'hue-rotate(' + ((bi * 47 + i * 31) % 160 - 80) + 'deg)' : 'grayscale(1) brightness(0.55)';
+      ctx.globalAlpha = seen ? 1 : 0.5;
+      if (bi >= 4) sprite(ctx, ART.predator, x - 62, y + 14, 124);
+      else sprite(ctx, ART.salmon, x - 46, y - 6, 92);
+      ctx.restore();
       txt(ctx, seen ? s.name : '???', x, y + 72, 14, seen ? '#f2f9fc' : '#7d99a8', 'center');
       txt(ctx, s.kg[0] + '-' + s.kg[1] + 'kg · ' + s.price + 'c', x, y + 88, 11, '#9fc9da', 'center');
     });
@@ -522,7 +618,7 @@ function journalScene(ctx, g, t, buttons) {
   topBar(ctx, g);
 }
 function marketScene(ctx, g, t, buttons) {
-  gorge(ctx, t);
+  gorge(ctx, t, false);
   ctx.fillStyle = 'rgba(6,30,44,0.74)'; ctx.fillRect(0, 46, W, H - 46);
   txt(ctx, 'CAMP MARKET — ' + g.market.label, 640, 82, 30, '#ffe9b8', 'center');
   const dayValue = g.log.filter((e) => e.day === g.day).reduce((a, e) => a + e.coins, 0);
@@ -552,8 +648,25 @@ function marketScene(ctx, g, t, buttons) {
     rr(ctx, x, y, 238, 84, 12); ctx.fill();
     ctx.strokeStyle = owned ? '#57d977' : 'rgba(255,217,150,0.45)'; ctx.lineWidth = 1.8;
     rr(ctx, x, y, 238, 84, 12); ctx.stroke();
-    txt(ctx, item.name, x + 16, y + 24, 16, '#ffffff');
-    txt(ctx, item.blurb, x + 16, y + 48, 13, '#bfe6f2');
+    // dimensional tackle icon: bevelled medallion + glyph per item family
+    const ig = ctx.createRadialGradient(x + 34, y + 32, 4, x + 38, y + 42, 30);
+    ig.addColorStop(0, '#ffe9b8'); ig.addColorStop(0.55, '#c98a3d'); ig.addColorStop(1, '#7a4a1c');
+    ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 4;
+    ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(x + 38, y + 42, 27, 0, 7); ctx.fill();
+    ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = 'rgba(255,240,200,0.85)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x + 38, y + 42, 27, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    const fam = i % 4;
+    ctx.beginPath();
+    if (fam === 0) { ctx.moveTo(x + 24, y + 58); ctx.quadraticCurveTo(x + 40, y + 26, x + 54, y + 24); }
+    else if (fam === 1) { ctx.arc(x + 38, y + 44, 12, 0.4, 5.4); ctx.moveTo(x + 48, y + 34); ctx.lineTo(x + 54, y + 26); }
+    else if (fam === 2) { ctx.moveTo(x + 24, y + 42); ctx.quadraticCurveTo(x + 38, y + 28, x + 52, y + 42); ctx.quadraticCurveTo(x + 38, y + 56, x + 24, y + 42); }
+    else { ctx.moveTo(x + 38, y + 24); ctx.lineTo(x + 50, y + 52); ctx.lineTo(x + 26, y + 52); ctx.closePath(); }
+    ctx.stroke();
+    ctx.fillStyle = '#3a2410'; ctx.beginPath(); ctx.arc(x + 38, y + 42, 3.4, 0, 7); ctx.fill();
+    txt(ctx, item.name, x + 78, y + 24, 16, '#ffffff');
+    txt(ctx, item.blurb, x + 78, y + 48, 12, '#bfe6f2');
     txt(ctx, owned ? 'OWNED' : item.price + 'c', x + 222, y + 68, 15, owned ? '#57d977' : '#ffd34d', 'right');
     if (!owned) buttons.push({ id: 'buy' + i, x, y, w: 238, h: 84 });
   });
@@ -562,10 +675,11 @@ function marketScene(ctx, g, t, buttons) {
   topBar(ctx, g);
 }
 function endScene(ctx, g, t, buttons) {
-  gorge(ctx, t);
-  drawFish(ctx, 892, 402 + Math.sin(t * 2.2) * 7, 364, SPECIES[10], t, 1, -0.6);
-  splashArc(ctx, 700, 512, t, 1.35);
-  fisher(ctx, 178, 548, 232, t, { x: 205, y: -205 });
+  gorge(ctx, t, false);
+  sprite(ctx, ART.predator, 796, 66 + Math.sin(t * 1.6) * 5, 392);
+  sprite(ctx, ART.salmon, 700, 238 + Math.sin(t * 2.2) * 7, 420);
+  splashArc(ctx, 770, 600, t, 1.35);
+  fisher(ctx, 1100, 602, 340, t, null);
   ctx.fillStyle = 'rgba(6,30,44,0.66)'; ctx.fillRect(0, 46, 640, H - 46);
   txt(ctx, 'SEASON AT THE FALLS', 64, 110, 42, '#ffe9b8');
   txt(ctx, 'GRADE ' + g.grade(), 64, 176, 64, '#ffd34d');
