@@ -1,4 +1,4 @@
-// BAITLADDER main: input, game loop, scene flow, screenshot staging hooks.
+// LEAPFALL main: input, game loop, scene flow, screenshot staging hooks.
 import { GameState } from './state.js';
 import { draw, W, H } from './render.js';
 import { SeaAudio } from './audio.js';
@@ -129,20 +129,20 @@ function stage(shot) {
   game.caughtKg = 61.4;
   game.bestKg = 9.2;
   game.log = [
-    { name: 'Azure Tuna', kg: 5.4, coins: 186, mult: 4, day: 4 },
+    { name: 'King Salmon', kg: 5.4, coins: 186, mult: 4, day: 4 },
     { name: 'Ember Koi', kg: 2.8, coins: 107, mult: 2, day: 4 },
-    { name: 'Coral Grouper', kg: 3.9, coins: 84, mult: 1, day: 4 },
-    { name: 'Twilight Cod', kg: 6.1, coins: 123, mult: 1, day: 3 },
-    { name: 'Amber Jacklet', kg: 2.2, coins: 31, mult: 1, day: 3 },
-    { name: 'Kelp Runner', kg: 1.6, coins: 17, mult: 1, day: 3 },
-    { name: 'Sun Perch', kg: 0.9, coins: 6, mult: 1, day: 2 },
+    { name: 'Sockeye Salmon', kg: 3.9, coins: 84, mult: 1, day: 4 },
+    { name: 'Mist Steelhead', kg: 6.1, coins: 123, mult: 1, day: 3 },
+    { name: 'Amber Grayling', kg: 2.2, coins: 31, mult: 1, day: 3 },
+    { name: 'Rainbow Trout', kg: 1.6, coins: 17, mult: 1, day: 3 },
+    { name: 'Sun Chub', kg: 0.9, coins: 6, mult: 1, day: 2 },
   ];
-  ['Glass Minnow', 'Sun Perch', 'Lagoon Darter', 'Kelp Runner', 'Amber Jacklet', 'Silver Mullet', 'Coral Grouper', 'Azure Tuna', 'Lantern Snapper', 'Ember Koi', 'Twilight Cod', 'Ghost Hake', 'Abyss Lantern', 'Crown Angler'].forEach((n) => game.journal.add(n));
+  ['Glass Dace', 'Sun Chub', 'Fern Darter', 'Rainbow Trout', 'Amber Grayling', 'Silver Smelt', 'Sockeye Salmon', 'King Salmon', 'Coho Salmon', 'Ember Koi', 'Mist Steelhead', 'Ghost Whitefish', 'Crown Salmon', 'Ancient Taimen'].forEach((n) => game.journal.add(n));
   game.owned = new Set([0, 2, 4, 8]);
   if (shot === 'cover' || shot === 'fight') {
     // Mid-chain x4: decision moment, predator closing, forecast + ledger on frame.
     game.spot = 2; game.bait = 3; game.hookBand = 2;
-    const species = SPECIES.find((s) => s.name === 'Azure Tuna');
+    const species = SPECIES.find((s) => s.name === 'King Salmon');
     game.fish = { species, kg: 5.4, value: 186, fight: 1.2 };
     game.chain = 2; // x4
     game.chainValue = 186;
@@ -151,7 +151,7 @@ function stage(shot) {
     game.phase = shot === 'cover' ? 'decision' : 'fight';
     if (shot === 'fight') game.reelProgress = 62;
     game.predator = { def: PREDATORS[3], kg: 27, timer: 9, x: 0.85 };
-    game.message = 'At the boat! LAND it safe, or LIVE-BAIT it for x8?';
+    game.message = 'At the bank! LAND it safe, or LIVE-BAIT it for x8?';
   } else if (shot === 'journal') game.scene = 'journal';
   else if (shot === 'market') game.scene = 'market';
   else if (shot === 'title') {

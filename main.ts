@@ -1,4 +1,4 @@
-// BAITLADDER: APEX CHAIN — hand-in program.
+// LEAPFALL: GORGE CHAIN — hand-in program.
 // Copies game/ and screenshots/ into the output directory and writes dossier.json
 // with the kit library, byte for byte as the gate rebuilds it.
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
@@ -27,4 +27,4 @@ const dossier = buildDossier(repoDir, {
   game_path_max_bytes: 1000,
 });
 writeFileSync(join(outDir, 'dossier.json'), dossier);
-console.log('BAITLADDER dossier written: ' + dossier.length + ' bytes to ' + outDir);
+console.log('LEAPFALL dossier written: ' + dossier.length + ' bytes to ' + outDir);
