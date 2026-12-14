@@ -41,6 +41,14 @@ export function textShadow(ctx, str, x, y, size, color, align = 'left', weight =
 export function drawFish(ctx, x, y, len, def, dir = 1, t = 0, opts = {}) {
   const h = len * (def.shape || 0.4);
   const wag = Math.sin(t * 6 + x * 0.01) * len * 0.045;
+  // soft cast shadow below the fish for water depth
+  if (!opts.silhouette && len > 60) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(x + len * 0.04, y + h * 0.62, len * 0.42, h * 0.20, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(3,42,66,0.20)'; ctx.fill();
+    ctx.restore();
+  }
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(dir, 1);
@@ -63,6 +71,22 @@ export function drawFish(ctx, x, y, len, def, dir = 1, t = 0, opts = {}) {
   ctx.quadraticCurveTo(0, -h * 0.30, -len * 0.18, -h * 0.42);
   ctx.closePath();
   ctx.fillStyle = opts.silhouette || def.fin; ctx.fill();
+  if (!opts.silhouette) {
+    // fin rays on tail + dorsal
+    ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = Math.max(1, len * 0.008);
+    for (let i = -2; i <= 2; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.44, 0);
+      ctx.quadraticCurveTo(-len * 0.56, i * h * 0.22 + wag * 0.6, -len * 0.65, i * h * 0.33 + wag);
+      ctx.stroke();
+    }
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.12 + i * len * 0.09, -h * 0.40);
+      ctx.quadraticCurveTo(-len * 0.06 + i * len * 0.08, -h * 0.72, len * 0.02 + i * len * 0.06, -h * (0.88 - i * 0.13));
+      ctx.stroke();
+    }
+  }
   // body
   const grad = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
   if (opts.silhouette) { grad.addColorStop(0, opts.silhouette); grad.addColorStop(1, opts.silhouette); }
@@ -99,7 +123,34 @@ export function drawFish(ctx, x, y, len, def, dir = 1, t = 0, opts = {}) {
         ctx.beginPath(); ctx.arc(sx, sy, len * 0.045, 0, Math.PI * 2); ctx.fill();
       }
     }
+    // scale arcs + lateral line, clipped to the body
+    ctx.strokeStyle = 'rgba(255,255,255,0.20)';
+    ctx.lineWidth = Math.max(1, len * 0.007);
+    const sr = len * 0.055;
+    for (let row = 0; row < 4; row++) {
+      for (let col = 0; col < 7; col++) {
+        const sx = -len * 0.36 + col * len * 0.105 + (row % 2) * sr * 0.6;
+        const sy = -h * 0.30 + row * h * 0.20;
+        ctx.beginPath(); ctx.arc(sx, sy, sr, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+      }
+    }
+    ctx.strokeStyle = 'rgba(10,40,70,0.28)';
+    ctx.lineWidth = Math.max(1.2, len * 0.009);
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.44, h * 0.02);
+    ctx.quadraticCurveTo(0, -h * 0.06, len * 0.30, -h * 0.02);
+    ctx.stroke();
+    // belly shade + back rim light
+    const bellyGrad = ctx.createLinearGradient(0, 0, 0, h / 2);
+    bellyGrad.addColorStop(0, 'rgba(6,40,66,0)');
+    bellyGrad.addColorStop(1, 'rgba(6,40,66,0.30)');
+    ctx.fillStyle = bellyGrad; ctx.fillRect(-len * 0.5, 0, len, h / 2);
     ctx.restore();
+    ctx.beginPath();
+    ctx.moveTo(-len * 0.42, -h * 0.10);
+    ctx.bezierCurveTo(-len * 0.26, -h * 0.56, len * 0.18, -h * 0.60, len * 0.42, -h * 0.16);
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = Math.max(1.6, len * 0.016); ctx.lineCap = 'round'; ctx.stroke();
     // gill curve
     ctx.beginPath();
     ctx.arc(len * 0.24, 0, h * 0.34, -1.1, 1.1);
@@ -132,7 +183,7 @@ export function drawFish(ctx, x, y, len, def, dir = 1, t = 0, opts = {}) {
       ctx.strokeStyle = 'rgba(10,40,70,0.55)'; ctx.lineWidth = Math.max(1.5, len * 0.012); ctx.stroke();
     }
     // eye
-    const ex = len * 0.32, ey = -h * 0.14, er = Math.max(2.5, len * 0.038);
+    const ex = len * 0.32, ey = -h * 0.14, er = Math.min(9, Math.max(2.5, len * 0.030));
     ctx.beginPath(); ctx.arc(ex, ey, er, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
     ctx.beginPath(); ctx.arc(ex + er * 0.25, ey, er * 0.58, 0, Math.PI * 2); ctx.fillStyle = '#10222e'; ctx.fill();
     ctx.beginPath(); ctx.arc(ex + er * 0.45, ey - er * 0.3, er * 0.22, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
@@ -252,6 +303,18 @@ export function drawFisher(ctx, x, y, scale, t, rodBend, holding) {
 
 export function drawBoat(ctx, x, y, w, t, hull, trim) {
   const bob = Math.sin(t * 2 + x * 0.01) * 2.5;
+  // hull reflection + wake foam on the water
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(x, y + 46, w * 0.46, 9, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(6,60,90,0.28)'; ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 2.2;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.ellipse(x, y + 40 + i * 7, w * (0.34 + i * 0.09) + Math.sin(t * 3 + i) * 4, 5 + i * 2.4, 0, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.stroke();
+  }
+  ctx.restore();
   ctx.save();
   ctx.translate(x, y + bob);
   ctx.rotate(Math.sin(t * 1.6 + x * 0.01) * 0.012);
@@ -284,6 +347,29 @@ export function drawBoat(ctx, x, y, w, t, hull, trim) {
   ctx.beginPath(); ctx.moveTo(-w / 2 + 18, -34); ctx.lineTo(-w / 2 + 52, -8); ctx.stroke();
   ctx.fillStyle = '#7a4a20'; rr(ctx, w / 2 - 52, -30, 26, 22, 6); ctx.fill();
   ctx.fillStyle = '#5c3a1e'; ctx.fillRect(w / 2 - 52, -22, 26, 4); ctx.fillRect(w / 2 - 52, -14, 26, 4);
+  // stern lantern post with warm glow + pennant
+  if (w > 180) {
+    ctx.strokeStyle = '#4a2e14'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-w / 2 + 16, -8); ctx.lineTo(-w / 2 + 16, -58); ctx.stroke();
+    const glow = ctx.createRadialGradient(-w / 2 + 16, -64, 2, -w / 2 + 16, -64, 30);
+    glow.addColorStop(0, 'rgba(255,214,106,0.85)'); glow.addColorStop(1, 'rgba(255,180,60,0)');
+    ctx.beginPath(); ctx.arc(-w / 2 + 16, -64, 30, 0, Math.PI * 2); ctx.fillStyle = glow; ctx.fill();
+    rr(ctx, -w / 2 + 9, -72, 14, 17, 3); ctx.fillStyle = '#ffd76a'; ctx.fill();
+    ctx.strokeStyle = '#7a4a20'; ctx.lineWidth = 2; rr(ctx, -w / 2 + 9, -72, 14, 17, 3); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-w / 2 + 16, -58);
+    ctx.quadraticCurveTo(-w / 2 + 38, -54 + Math.sin(t * 4) * 3, -w / 2 + 52, -50);
+    ctx.quadraticCurveTo(-w / 2 + 36, -46, -w / 2 + 16, -44);
+    ctx.closePath(); ctx.fillStyle = '#e85d6a'; ctx.fill();
+  }
+  // hull name plate + rivets + waterline stripe
+  ctx.fillStyle = 'rgba(255,240,200,0.92)';
+  rr(ctx, -44, 12, 88, 17, 4); ctx.fill();
+  ctx.strokeStyle = 'rgba(90,50,20,0.7)'; ctx.lineWidth = 1.6; rr(ctx, -44, 12, 88, 17, 4); ctx.stroke();
+  if (w > 180) text(ctx, 'APEX', 0, 21, 12, '#7a3c12', 'center');
+  ctx.fillStyle = '#1fa8a0'; ctx.fillRect(-w / 2 + 26, 34, w - 52, 4);
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  for (let i = 0; i < 7; i++) { ctx.beginPath(); ctx.arc(-w / 2 + 34 + i * (w - 68) / 6, 6, 2, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
   return bob;
 }
